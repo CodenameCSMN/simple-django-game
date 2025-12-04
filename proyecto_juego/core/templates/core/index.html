@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Juego Web OpenCV</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #333;
+            color: white;
+            text-align: center;
+            padding-top: 50px;
+        }
+        #game-container {
+            display: inline-block;
+            border: 5px solid #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        img {
+            display: block;
+        }
+        .instrucciones {
+            margin-top: 20px;
+            font-size: 1.2em;
+        }
+        kbd {
+            background-color: #eee;
+            border-radius: 3px;
+            border: 1px solid #b4b4b4;
+            box-shadow: 0 1px 1px rgba(0,0,0,.2), 0 2px 0 0 rgba(255,255,255,.7) inset;
+            color: #333;
+            display: inline-block;
+            font-size: .85em;
+            font-weight: 700;
+            line-height: 1;
+            padding: 2px 4px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>CERTAMEN2 CAMILO MUNOZ NOVOA</h1>
+
+    <div id="game-container">
+        <img src="/video_feed/" width="600" height="400" alt="Juego en vivo">
+    </div>
+
+    <div class="instrucciones">
+        Usa <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> para moverte.
+        <br><br>
+        Presiona <kbd>R</kbd> para reiniciar.
+    </div>
+
+    <audio id="musica-fondo" loop>
+        <source src="/musica/" type="audio/mpeg">
+    </audio>
+
+<script>
+    // Referencia al audio
+    const audio = document.getElementById('musica-fondo');
+    let musicaIniciada = false;
+
+    // ESTADO DE LAS TECLAS
+    // Guardamos qué teclas están siendo presionadas en este momento
+    const keys = {
+        w: false,
+        a: false,
+        s: false,
+        d: false
+    };
+
+    // Bandera para evitar acumulacion de peticiones (LAG)
+    let enviandoPeticion = false;
+
+    // 1. ESCUCHAR CUANDO PRESIONO (KeyDown)
+    document.addEventListener('keydown', function(event) {
+        const key = event.key.toLowerCase();
+
+        // Iniciar música en la primera interacción
+        if (!musicaIniciada) {
+            audio.volume = 0.4;
+            audio.play().catch(e => console.log("Audio esperando interacción"));
+            musicaIniciada = true;
+        }
+
+        // Reinicio rápido con R (sin bucle, directo)
+        if (key === 'r') {
+            enviarInput('r');
+            return;
+        }
+
+        // Si es una tecla de movimiento, marcamos su estado como TRUE
+        if (keys.hasOwnProperty(key)) {
+            keys[key] = true;
+        }
+    });
+
+    // 2. ESCUCHAR CUANDO SUELTO (KeyUp)
+    document.addEventListener('keyup', function(event) {
+        const key = event.key.toLowerCase();
+        // Marcamos su estado como FALSE
+        if (keys.hasOwnProperty(key)) {
+            keys[key] = false;
+        }
+    });
+
+    // 3. EL BUCLE DE ENVÍO (Game Loop de Input)
+    // Se ejecuta cada 30ms (aprox 30 veces por segundo)
+    setInterval(() => {
+        // Si ya hay una petición viajando, esperamos (evita el "efecto fantasma")
+        if (enviandoPeticion) return;
+
+        // Decidimos qué tecla enviar (prioridad básica)
+        let teclaAEnviar = null;
+
+        if (keys.w) teclaAEnviar = 'w';
+        else if (keys.s) teclaAEnviar = 's';
+        else if (keys.a) teclaAEnviar = 'a';
+        else if (keys.d) teclaAEnviar = 'd';
+
+        // Si hay alguna tecla presionada, la enviamos
+        if (teclaAEnviar) {
+            enviarInput(teclaAEnviar);
+        }
+
+    }, 30);
+
+    // Función auxiliar para enviar datos a Django
+    function enviarInput(tecla) {
+        enviandoPeticion = true; // Bloqueamos nuevas peticiones
+
+        fetch(`/input/?tecla=${tecla}`)
+            .then(() => {
+                // Cuando el servidor responde, liberamos el bloqueo
+                enviandoPeticion = false;
+            })
+            .catch(err => {
+                console.error("Error red:", err);
+                enviandoPeticion = false; // Liberamos aunque falle
+            });
+    }
+</script>
+</body>
+</html>

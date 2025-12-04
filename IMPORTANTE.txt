@@ -1,0 +1,21 @@
+Buen día profe. Este TXT solamente existe para avisar que quise ir un poquito más allá y usé un dominio que compré por 2000clp
+al año en namecheap para alojar el juego hecho en django.
+
+ACÁ LA URL: https://certamen.raystelabs.lat/
+
+La arquitectura es bien simple, uso mi homelab que tengo en la casa con PROXMOX, hice un contenedor LXC basado en debian
+y le fui instalando todos los requerimientos. Para enviar lo que la máquina está ejecutando en el framework de DJANGO lo que hice
+fue usar un túnel del tipo proxy inverso de los gratuitos de cloudflare. Simplemente hice que el túnel apuntase a 127.0.0.1:8000 y fue.
+
+Este certamen me dio la oportunidad de combinar lo de su ramo con lo de Taller de Administración de sistemas.
+
+(Me sirvió para hacerme creer a mi mismo que soy un mini DevOps de mi pequeño homelab con un i7 de sexta gen)
+
+No se si sea importante mencionarlo, pero descubrí que los entornos virtuales no eran compatibles entre sistemas operativos por lo que en windows simplemente borré la carpeta venv e hice:
+
+python -m venv venv
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.\venv\Scripts\Activate
+pip install django numpy opencv-python
+
+PD: Le coloqué un temazo
